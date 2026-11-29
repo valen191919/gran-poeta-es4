@@ -1,0 +1,23 @@
+$ python manage.py emitir_token_api bodeguero.uno --dias 1
+Token (cópielo ahora; no se volverá a mostrar):
+gp_•••••••••• (oculto en la evidencia)
+
+# 1) Consumo con el cliente seguro (token válido)
+$ python herramientas/cliente_api.py BOD-001
+Bodega BOD-001: 1 productos
+  9789561212343     98  Antología poética
+
+# 2) Sin token válido
+La API respondió 401: {"error": "no_autenticado"}
+
+# 3) El cliente se niega a usar HTTP hacia un servidor remoto
+Solo se permite HTTPS (http únicamente para localhost en desarrollo).
+
+# 4) Bodeguero registra un movimiento (esperado 201)
+{"id": "c8d57520-b108-47da-8bba-d847a98662e7", "origen": "BOD-001", "destino": "BOD-002", "lineas": 1}  -> HTTP 201
+# 5) Jefe intenta registrar un movimiento (esperado 403)
+{"error": "sin_permiso"}  -> HTTP 403
+# 6) Inyección SQL en el parámetro (esperado 400)
+{"error": "bodega_invalida"}  -> HTTP 400
+# 7) Cantidad negativa (esperado 400)
+{"error": "fuera_de_rango"}  -> HTTP 400

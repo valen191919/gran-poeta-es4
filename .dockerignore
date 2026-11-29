@@ -1,0 +1,15 @@
+# Nada de secretos, datos locales ni evidencia dentro de la imagen.
+.env
+*.sqlite3
+venv/
+.venv/
+.git/
+.github/
+__pycache__/
+*.pyc
+.coverage
+htmlcov/
+evidencia_es3/
+evidencia_es4/
+staticfiles/*
+!staticfiles/.gitkeep

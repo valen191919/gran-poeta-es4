@@ -1,0 +1,13 @@
+{% extends "inventario/base.html" %}
+{% block title %}Iniciar sesión · El Gran Poeta{% endblock %}
+{% block content %}
+<div class="estrecho">
+  <h1>Iniciar sesión</h1>
+  <p class="subtitulo">Ingrese con su cuenta del sistema.</p>
+  <form method="post" novalidate>{% csrf_token %}
+    {% include "inventario/_errores.html" %}
+    {% include "inventario/_campos.html" %}
+    <div class="acciones"><button class="boton" type="submit">Ingresar</button></div>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,29 @@
+{% extends "inventario/base.html" %}
+{% block title %}Revisar movimiento · El Gran Poeta{% endblock %}
+{% block content %}
+<h1>Revisar movimiento</h1>
+<p class="subtitulo">Todavía no se ha registrado nada. Verifique los datos antes de confirmar.</p>
+<dl class="ficha">
+  <dt>Origen</dt><dd>{{ resumen.origen }}</dd>
+  <dt>Destino</dt><dd>{{ resumen.destino }}</dd>
+  <dt>Responsable</dt><dd>{{ resumen.usuario.get_username }}</dd>
+</dl>
+<div class="tabla-wrap">
+  <table>
+    <thead><tr><th scope="col">Producto</th><th scope="col" class="num">Cantidad</th><th scope="col" class="num">Disponible en origen</th></tr></thead>
+    <tbody>
+      {% for l in resumen.lineas %}
+      <tr><td>{{ l.producto }}</td><td class="num">{{ l.cantidad }}</td><td class="num">{{ l.disponible }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<div class="aviso" role="note"><p>Una vez confirmado, el movimiento no se puede modificar. Las correcciones se hacen con un movimiento compensatorio.</p></div>
+<form method="post">{% csrf_token %}
+  {% for field in form %}{{ field.as_hidden }}{% endfor %}
+  <div class="acciones">
+    <button class="boton" type="submit" name="confirmar" value="1">Confirmar movimiento</button>
+    <a href="{% url 'movimiento_nuevo' %}">Volver y editar</a>
+  </div>
+</form>
+{% endblock %}

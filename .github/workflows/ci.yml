@@ -1,0 +1,253 @@
+# ES4: pipeline CI/CD seguro de El Gran Poeta.
+#
+#   [1] pruebas-y-seguridad ─┐
+#                            ├─> [3] imagen ──> [4] entrega (solo main, ambiente "staging")
+#   [2] pruebas-postgresql ──┘
+#
+# Cada etapa es un control: si falla, las siguientes no se ejecutan. Con la protección de la rama
+# main (checks obligatorios + pull request), un cambio que no pasa los controles no se puede integrar
+# ni publicar. Las acciones de terceros van fijadas por SHA de commit, no por etiqueta.
+name: CI/CD seguro
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read          # mínimo privilegio para el GITHUB_TOKEN; cada job pide solo lo que usa
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # ---------------------------------------------------------------------------------------------
+  pruebas-y-seguridad:
+    name: "1 · Integración, pruebas y SAST"
+    runs-on: ubuntu-latest
+    env:
+      DJANGO_TESTING: "1"
+      AUDIT_LOG_LEVEL: WARNING
+      HAS_SONAR: ${{ secrets.SONAR_TOKEN != '' }}   # el token en sí solo se expone al paso de SonarQube
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Detección de secretos (Gitleaks)
+        uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7  # v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Instalar dependencias
+        run: pip install -r requirements-dev.txt
+
+      - name: Migraciones al día con los modelos
+        run: python manage.py makemigrations --check --dry-run
+
+      - name: Verificación de configuración de despliegue
+        run: |
+          export DJANGO_SECRET_KEY="$(openssl rand -base64 48)"
+          python manage.py check --deploy --fail-level WARNING
+        env:
+          DJANGO_TESTING: "0"
+
+      - name: SAST (Bandit)
+        run: bandit -r inventario config herramientas -x inventario/tests
+
+      - name: Dependencias vulnerables (pip-audit)
+        run: pip-audit -r requirements.txt
+
+      - name: Pruebas unitarias e integración con cobertura
+        run: |
+          coverage run manage.py test -v 2
+          coverage report --include="inventario/*" --fail-under=85 \
+            --omit="inventario/tests/*,inventario/migrations/*,inventario/management/*"
+
+      - name: Análisis de calidad (SonarQube)
+        if: ${{ env.HAS_SONAR == 'true' }}
+        uses: SonarSource/sonarqube-scan-action@v4
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
+
+  # ---------------------------------------------------------------------------------------------
+  pruebas-postgresql:
+    name: "2 · PostgreSQL: privilegios mínimos y pruebas"
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres   # contenedor efímero del runner, sin datos reales ni acceso externo
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: "5432"
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      DB_NAME: gran_poeta
+      DB_HOST: localhost
+      DB_PORT: "5432"
+      DB_SSLMODE: disable          # el servicio del runner no tiene TLS; en producción: verify-full
+      AUDIT_LOG_LEVEL: WARNING
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Instalar dependencias
+        run: pip install -r requirements.txt
+
+      - name: Crear dueño de la base y claves efímeras
+        run: |
+          for v in OWNER APP RET; do
+            clave="$(openssl rand -hex 24)"; echo "::add-mask::$clave"; echo "${v}_PASSWORD=$clave" >> "$GITHUB_ENV"
+          done
+          echo "DJANGO_SECRET_KEY=$(openssl rand -base64 48)" >> "$GITHUB_ENV"
+
+      - name: Crear base de datos
+        run: |
+          psql -v ON_ERROR_STOP=1 -c "CREATE ROLE gran_poeta_owner LOGIN CREATEDB PASSWORD '$OWNER_PASSWORD';"
+          psql -v ON_ERROR_STOP=1 -c "CREATE DATABASE gran_poeta OWNER gran_poeta_owner;"
+
+      - name: Migraciones (rol dueño)
+        run: python manage.py migrate --noinput
+        env:
+          DB_USER: gran_poeta_owner
+          DB_PASSWORD: ${{ env.OWNER_PASSWORD }}
+
+      - name: Aplicar privilegios mínimos (deploy/postgres/roles.sql)
+        run: |
+          psql -v ON_ERROR_STOP=1 -d gran_poeta -f deploy/postgres/roles.sql
+          psql -v ON_ERROR_STOP=1 -c "ALTER ROLE gran_poeta_app PASSWORD '$APP_PASSWORD';"
+          psql -v ON_ERROR_STOP=1 -c "ALTER ROLE gran_poeta_retencion PASSWORD '$RET_PASSWORD';"
+
+      - name: Verificar privilegios en el motor
+        run: bash deploy/postgres/verificar_privilegios.sh
+        env:
+          PGDATABASE: gran_poeta
+
+      - name: La aplicación funciona con el rol restringido
+        run: |
+          python manage.py check --database default
+          python manage.py shell -c "from inventario.models import Stock; print('Lectura OK:', Stock.objects.count())"
+        env:
+          DB_USER: gran_poeta_app
+          DB_PASSWORD: ${{ env.APP_PASSWORD }}
+
+      - name: Pruebas completas sobre PostgreSQL
+        run: python manage.py test --noinput
+        env:
+          DJANGO_TESTING: "1"
+          DB_EN_PRUEBAS: "1"
+          DB_USER: gran_poeta_owner
+          DB_PASSWORD: ${{ env.OWNER_PASSWORD }}
+
+  # ---------------------------------------------------------------------------------------------
+  imagen:
+    name: "3 · Imagen: construcción, escaneo y prueba de humo"
+    needs: [pruebas-y-seguridad, pruebas-postgresql]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Construir imagen
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          load: true
+          tags: gran-poeta:ci
+
+      - name: Escaneo de la imagen (Trivy, informe HIGH y CRITICAL)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
+        with:
+          image-ref: gran-poeta:ci
+          severity: HIGH,CRITICAL
+          format: table
+          exit-code: "0"
+
+      - name: Control de liberación (Trivy, CRITICAL con parche disponible bloquea)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
+        with:
+          image-ref: gran-poeta:ci
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+
+      - name: Prueba de humo del contenedor
+        run: |
+          docker run -d --name app -p 8000:8000 \
+            -e DJANGO_SECRET_KEY="$(openssl rand -base64 48)" -e DJANGO_DEBUG=0 -e DJANGO_SSL_REDIRECT=0 \
+            gran-poeta:ci sh -c "python manage.py migrate --noinput && exec gunicorn config.wsgi:application --bind 0.0.0.0:8000"
+          for i in $(seq 1 30); do curl -fs -o /dev/null http://127.0.0.1:8000/login/ && break; sleep 1; done
+          fallas=0
+          verificar() { if eval "$2"; then echo "OK    $1"; else echo "FALLA $1"; fallas=$((fallas+1)); fi; }
+          cabeceras="$(curl -s -D - -o /dev/null http://127.0.0.1:8000/login/)"
+          echo "$cabeceras"
+          verificar "login responde 200"            'echo "$cabeceras" | grep -q "^HTTP/1.1 200"'
+          verificar "CSP restrictiva"               'echo "$cabeceras" | grep -qi "^content-security-policy: default-src .self."'
+          verificar "nosniff"                       'echo "$cabeceras" | grep -qi "^x-content-type-options: nosniff"'
+          verificar "cabecera Server sin versión"   'echo "$cabeceras" | grep -qiE "^server: gunicorn[[:space:]]*$"'
+          verificar "la API exige token (401)"      'test "$(curl -s -o /dev/null -w "%{http_code}" "http://127.0.0.1:8000/api/v1/stock/?bodega=BOD-001")" = 401'
+          verificar "el proceso no corre como root" 'test "$(docker exec app id -u)" != 0'
+          docker rm -f app
+          test "$fallas" = 0
+
+      - name: Guardar la imagen probada para la entrega
+        run: docker save gran-poeta:ci -o imagen.tar
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: imagen
+          path: imagen.tar
+          retention-days: 1
+
+  # ---------------------------------------------------------------------------------------------
+  entrega:
+    name: "4 · Entrega a GHCR (ambiente staging)"
+    needs: imagen
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: staging
+    permissions:
+      contents: read
+      packages: write      # único job con permiso para publicar
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: imagen
+
+      - name: Cargar exactamente la imagen escaneada y probada
+        run: docker load -i imagen.tar
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publicar en GitHub Container Registry
+        run: |
+          IMG="ghcr.io/${GITHUB_REPOSITORY,,}"
+          CORTO="${GITHUB_SHA::7}"
+          docker tag gran-poeta:ci "$IMG:$CORTO"
+          docker tag gran-poeta:ci "$IMG:staging"
+          docker push "$IMG:$CORTO"
+          docker push "$IMG:staging"
+          echo "### Imagen publicada" >> "$GITHUB_STEP_SUMMARY"
+          echo "\`$IMG:$CORTO\` (etiqueta \`staging\`)" >> "$GITHUB_STEP_SUMMARY"
+          docker inspect --format '{{index .RepoDigests 0}}' "$IMG:$CORTO" >> "$GITHUB_STEP_SUMMARY"

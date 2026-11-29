@@ -1,0 +1,10 @@
+.env
+*.sqlite3
+__pycache__/
+*.pyc
+.coverage
+htmlcov/
+staticfiles/*
+!staticfiles/.gitkeep
+venv/
+.venv/

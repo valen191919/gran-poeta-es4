@@ -1,0 +1,26 @@
+test_intento_rechazado_queda_auditado_sin_el_token (AutenticacionApiTests.test_intento_rechazado_queda_auditado_sin_el_token) ... ok
+test_rechazo_sesion_de_navegador_sin_token (AutenticacionApiTests.test_rechazo_sesion_de_navegador_sin_token) ... ok
+test_rechazo_sin_token (AutenticacionApiTests.test_rechazo_sin_token) ... ok
+test_rechazo_token_inventado (AutenticacionApiTests.test_rechazo_token_inventado) ... ok
+test_rechazo_token_revocado (AutenticacionApiTests.test_rechazo_token_revocado) ... ok
+test_rechazo_token_vencido (AutenticacionApiTests.test_rechazo_token_vencido) ... ok
+test_rechazo_usuario_desactivado (AutenticacionApiTests.test_rechazo_usuario_desactivado) ... ok
+test_token_valido_obtiene_stock (AutenticacionApiTests.test_token_valido_obtiene_stock) ... ok
+test_bodeguero_registra_movimiento (AutorizacionApiTests.test_bodeguero_registra_movimiento) ... ok
+test_rechazo_jefe_no_registra_movimientos (AutorizacionApiTests.test_rechazo_jefe_no_registra_movimientos) ... ok
+test_rechazo_usuario_sin_rol (AutorizacionApiTests.test_rechazo_usuario_sin_rol) ... ok
+test_comando_emite_y_revoca_token (ProteccionCredencialApiTests.test_comando_emite_y_revoca_token) ... ok
+test_rechazo_emitir_token_con_vigencia_excesiva_o_sin_rol (ProteccionCredencialApiTests.test_rechazo_emitir_token_con_vigencia_excesiva_o_sin_rol) ... ok
+test_rechazo_exceso_de_solicitudes (ProteccionCredencialApiTests.test_rechazo_exceso_de_solicitudes) ... ok
+test_respuesta_no_se_guarda_en_cache (ProteccionCredencialApiTests.test_respuesta_no_se_guarda_en_cache) ... ok
+test_token_se_guarda_solo_como_huella (ProteccionCredencialApiTests.test_token_se_guarda_solo_como_huella) ... ok
+test_rechazo_cantidad_negativa_decimal_y_texto (ValidacionApiTests.test_rechazo_cantidad_negativa_decimal_y_texto) ... ok
+test_rechazo_codigo_de_producto_malicioso (ValidacionApiTests.test_rechazo_codigo_de_producto_malicioso) ... ok
+test_rechazo_cuerpo_demasiado_grande (ValidacionApiTests.test_rechazo_cuerpo_demasiado_grande) ... ok
+test_rechazo_inyeccion_sql_en_parametro (ValidacionApiTests.test_rechazo_inyeccion_sql_en_parametro) ... ok
+test_rechazo_json_malformado (ValidacionApiTests.test_rechazo_json_malformado) ... ok
+test_rechazo_metodo_no_permitido (ValidacionApiTests.test_rechazo_metodo_no_permitido) ... ok
+test_rechazo_stock_insuficiente (ValidacionApiTests.test_rechazo_stock_insuficiente) ... ok
+test_rechazo_tipo_de_contenido (ValidacionApiTests.test_rechazo_tipo_de_contenido) ... ok
+Ran 24 tests in 6.103s
+OK

@@ -1,0 +1,23 @@
+{% extends "inventario/base.html" %}
+{% block title %}Inicio · El Gran Poeta{% endblock %}
+{% block content %}
+<h1>Hola, {{ user.get_username }}</h1>
+{% if rol == "JEFE_BODEGA" %}
+<p class="subtitulo">Perfil Jefe de Bodega. Estas son sus tareas.</p>
+<ul class="lista-acciones">
+  <li><a href="{% url 'producto_crear' %}"><strong>Registrar producto</strong><span>Alta de libros, revistas y enciclopedias en el catálogo.</span></a></li>
+  <li><a href="{% url 'bodega_crear' %}"><strong>Registrar bodega</strong><span>Nueva sucursal con código BOD-000.</span></a></li>
+  <li><a href="{% url 'informe_movimientos' %}"><strong>Informe de movimientos</strong><span>Historial de traslados entre bodegas, filtrado por fechas.</span></a></li>
+</ul>
+{% elif rol == "BODEGUERO" %}
+<p class="subtitulo">Perfil Bodeguero. Estas son sus tareas.</p>
+<ul class="lista-acciones">
+  <li><a href="{% url 'movimiento_nuevo' %}"><strong>Nuevo movimiento</strong><span>Traslado de productos entre bodegas, con resumen previo.</span></a></li>
+</ul>
+{% else %}
+<p class="subtitulo">Su cuenta no tiene un perfil de negocio asignado.</p>
+<div class="aviso" role="status">
+  <p>Las pantallas de la librería requieren el perfil de Jefe de Bodega o de Bodeguero.{% if user.is_staff %} Esta cuenta puede usar el <a href="{% url 'admin:index' %}">panel de administración</a>.{% endif %}</p>
+</div>
+{% endif %}
+{% endblock %}

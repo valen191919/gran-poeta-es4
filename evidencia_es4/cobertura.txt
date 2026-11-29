@@ -1,0 +1,18 @@
+Name                         Stmts   Miss  Cover
+------------------------------------------------
+inventario/__init__.py           0      0   100%
+inventario/admin.py             57      9    84%
+inventario/api.py               90      2    98%
+inventario/apps.py               7      0   100%
+inventario/auditoria.py         61      2    97%
+inventario/auth_backend.py      28      3    89%
+inventario/forms.py             71      0   100%
+inventario/middleware.py        16      0   100%
+inventario/models.py           152      4    97%
+inventario/permisos.py          23      0   100%
+inventario/services.py          66      3    95%
+inventario/urls.py               5      0   100%
+inventario/validators.py       152      3    98%
+inventario/views.py             68      0   100%
+------------------------------------------------
+TOTAL                          796     26    97%

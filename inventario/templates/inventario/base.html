@@ -1,0 +1,43 @@
+{% load static %}<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>{% block title %}El Gran Poeta{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'inventario/estilos.css' %}">
+</head>
+<body>
+  <a class="saltar" href="#contenido">Saltar al contenido</a>
+  <header class="cabecera">
+    <div class="contenedor cabecera-interior">
+      <a class="marca" href="{% url 'inicio' %}">El Gran Poeta<small>Bodegas</small></a>
+      {% if user.is_authenticated %}
+      {% with actual=request.resolver_match.url_name rol=user.perfil.rol %}
+      <nav class="menu" aria-label="Principal">
+        <a href="{% url 'inicio' %}"{% if actual == 'inicio' %} aria-current="page"{% endif %}>Inicio</a>
+        {% if rol == "JEFE_BODEGA" %}
+        <a href="{% url 'producto_crear' %}"{% if actual == 'producto_crear' %} aria-current="page"{% endif %}>Nuevo producto</a>
+        <a href="{% url 'bodega_crear' %}"{% if actual == 'bodega_crear' %} aria-current="page"{% endif %}>Nueva bodega</a>
+        <a href="{% url 'informe_movimientos' %}"{% if actual == 'informe_movimientos' %} aria-current="page"{% endif %}>Informe</a>
+        {% elif rol == "BODEGUERO" %}
+        <a href="{% url 'movimiento_nuevo' %}"{% if actual == 'movimiento_nuevo' %} aria-current="page"{% endif %}>Nuevo movimiento</a>
+        {% endif %}
+      </nav>
+      <div class="sesion">
+        <strong>{{ user.get_username }}</strong>
+        {% if rol %}<span class="rol">{{ user.perfil.get_rol_display }}</span>{% endif %}
+        <a href="{% url 'cambiar_clave' %}">Cambiar contraseña</a>
+        <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="enlace" type="submit">Cerrar sesión</button></form>
+      </div>
+      {% endwith %}
+      {% endif %}
+    </div>
+  </header>
+  <main id="contenido" class="contenedor">
+    {% if messages %}{% for m in messages %}<div class="aviso aviso-{{ m.level_tag }}" role="status"><p>{{ m }}</p></div>{% endfor %}{% endif %}
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="pie contenedor">Librería El Gran Poeta · Sistema de gestión de productos y bodegas</footer>
+</body>
+</html>

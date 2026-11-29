@@ -1,0 +1,11 @@
+{% extends "inventario/base.html" %}
+{% block title %}{{ titulo }} · El Gran Poeta{% endblock %}
+{% block content %}
+<h1>{{ titulo }}</h1>
+{% if subtitulo %}<p class="subtitulo">{{ subtitulo }}</p>{% endif %}
+<form method="post" class="formulario" novalidate>{% csrf_token %}
+  {% include "inventario/_errores.html" %}
+  {% include "inventario/_campos.html" %}
+  <div class="acciones"><button class="boton" type="submit">{{ boton|default:"Continuar" }}</button></div>
+</form>
+{% endblock %}

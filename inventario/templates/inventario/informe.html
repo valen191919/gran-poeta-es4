@@ -1,0 +1,35 @@
+{% extends "inventario/base.html" %}
+{% block title %}Informe de movimientos · El Gran Poeta{% endblock %}
+{% block content %}
+<h1>Informe de movimientos</h1>
+<p class="subtitulo">Traslados entre bodegas en un rango de fechas (máximo un año).</p>
+{% include "inventario/_errores.html" %}
+<form method="get" novalidate>
+  <div class="filtro">
+    {% include "inventario/_campos.html" %}
+    <div class="acciones"><button class="boton" type="submit">Generar</button></div>
+  </div>
+</form>
+{% if movimientos is not None %}
+<div class="tabla-wrap">
+  <table>
+    <caption>{{ movimientos|length }} movimiento{{ movimientos|length|pluralize }} entre {{ form.cleaned_data.desde|date:"d/m/Y" }} y {{ form.cleaned_data.hasta|date:"d/m/Y" }}</caption>
+    {% if movimientos %}
+    <thead><tr><th scope="col">Fecha</th><th scope="col">Documento</th><th scope="col">Origen</th><th scope="col">Destino</th><th scope="col">Responsable</th></tr></thead>
+    <tbody>
+      {% for m in movimientos %}
+      <tr>
+        <td>{{ m.fecha|date:"d/m/Y H:i" }}</td>
+        <td class="codigo">{{ m.id|stringformat:"s"|slice:":8" }}</td>
+        <td>{{ m.origen.codigo }} <span class="suave">{{ m.origen.nombre }}</span></td>
+        <td>{{ m.destino.codigo }} <span class="suave">{{ m.destino.nombre }}</span></td>
+        <td>{{ m.usuario.get_username }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+    {% endif %}
+  </table>
+  {% if not movimientos %}<p class="vacio">Sin movimientos en el rango seleccionado.</p>{% endif %}
+</div>
+{% endif %}
+{% endblock %}

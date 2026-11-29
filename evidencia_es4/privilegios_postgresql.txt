@@ -1,0 +1,11 @@
+OK    | gran_poeta_app         | Leer stock                                       | esperado=PERMITIDO obtenido=PERMITIDO
+OK    | gran_poeta_app         | Insertar en la bitácora                         | esperado=PERMITIDO obtenido=PERMITIDO
+OK    | gran_poeta_app         | Modificar la bitácora                           | esperado=DENEGADO  obtenido=DENEGADO
+OK    | gran_poeta_app         | Borrar la bitácora                              | esperado=DENEGADO  obtenido=DENEGADO
+OK    | gran_poeta_app         | Vaciar la bitácora (TRUNCATE)                   | esperado=DENEGADO  obtenido=DENEGADO
+OK    | gran_poeta_app         | Eliminar una tabla (DROP)                        | esperado=DENEGADO  obtenido=DENEGADO
+OK    | gran_poeta_app         | Crear una tabla (CREATE)                         | esperado=DENEGADO  obtenido=DENEGADO
+OK    | gran_poeta_retencion   | Anular la IP de registros vencidos               | esperado=PERMITIDO obtenido=PERMITIDO
+OK    | gran_poeta_retencion   | Cambiar la acción de un registro                | esperado=DENEGADO  obtenido=DENEGADO
+OK    | gran_poeta_retencion   | Leer el stock                                    | esperado=DENEGADO  obtenido=DENEGADO
+Resultado: 0 discrepancias.
