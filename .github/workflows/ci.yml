@@ -193,6 +193,7 @@ jobs:
             -e DJANGO_SECRET_KEY="$(openssl rand -base64 48)" -e DJANGO_DEBUG=0 -e DJANGO_SSL_REDIRECT=0 \
             gran-poeta:ci sh -c "python manage.py migrate --noinput && exec gunicorn config.wsgi:application --bind 0.0.0.0:8000"
           for i in $(seq 1 30); do curl -fs -o /dev/null http://127.0.0.1:8000/login/ && break; sleep 1; done
+          docker logs app
           fallas=0
           verificar() { if eval "$2"; then echo "OK    $1"; else echo "FALLA $1"; fallas=$((fallas+1)); fi; }
           cabeceras="$(curl -s -D - -o /dev/null http://127.0.0.1:8000/login/)"

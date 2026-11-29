@@ -10,7 +10,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1
 
 WORKDIR /app
-RUN useradd --create-home --uid 10001 --shell /usr/sbin/nologin app
+RUN useradd --create-home --uid 10001 --shell /usr/sbin/nologin app && chown app:app /app
 
 COPY requirements.txt .
 RUN pip install -r requirements.txt
